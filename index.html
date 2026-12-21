@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Handspan: play any keyboard game with one hand</title>
+  <meta name="description" content="Handspan learns how you play from a short recording and builds a one-handed key layout that fits your hand, with an AutoHotkey script to use it in any PC game." />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="14" width="10" height="10" rx="2"/><rect x="15" y="8" width="10" height="10" rx="2"/><rect x="15" y="20" width="10" height="10" rx="2"/><rect x="27" y="14" width="10" height="10" rx="2"/></svg>
+      <div>
+        <h1>Handspan</h1>
+        <p class="tag">Play any keyboard game with one hand. Handspan learns how you play and builds a layout that fits your hand.</p>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="step" id="step1">
+      <h2><span class="num">1</span> Show how you play</h2>
+      <div class="tabs" role="tablist">
+        <button role="tab" class="tab" data-tab="play" aria-selected="true">Play the test game</button>
+        <button role="tab" class="tab" data-tab="describe" aria-selected="false">Describe your own game</button>
+        <button role="tab" class="tab" data-tab="sample" aria-selected="false">Use a sample recording</button>
+      </div>
+
+      <div class="pane" data-pane="play">
+        <p>Play one round of <b>Lantern Run</b> with its normal two-handed keys. Handspan records only which actions you press and when, to learn which ones you hold together and which you hit fast.</p>
+        <div class="gamebox">
+          <canvas id="game" width="640" height="400" aria-label="Lantern Run game"></canvas>
+          <div class="side">
+            <h3>Controls</h3>
+            <ul id="controls" class="controls"></ul>
+            <button class="btn primary" id="playBtn">Start round (60 s)</button>
+            <p class="small muted">Collect coins, defeat the red triangles, and hold Shield to block. The round ends after 60 seconds or when your health runs out.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="pane" data-pane="describe" hidden>
+        <p>For any other PC game: list its actions, one per line. Handspan can't watch another game, so it estimates how you play from these words.</p>
+        <div class="describe">
+          <textarea id="desc" spellcheck="false" rows="10"></textarea>
+          <div class="help small">
+            <p><b>Format:</b> <code>Action = Key, how often, hold, with Other</code></p>
+            <p><b>How often:</b> constant, often, sometimes, rare. Add <b>hold</b> for keys you hold down and <b>mash</b> for keys you tap fast.</p>
+            <p><b>with</b> lists actions you press at the same time. <code>Move = WASD</code> sets all four directions (up, left, down, right).</p>
+            <label class="small">Game name <input id="gameName" type="text" placeholder="My game" /></label>
+            <button class="btn primary" id="useDesc">Use this description</button>
+            <p id="descErr" class="err small"></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="pane" data-pane="sample" hidden>
+        <p>A recording made by a scripted bot playing one round of Lantern Run. Use it to try Handspan without playing.</p>
+        <button class="btn primary" id="useSample">Use the sample recording</button>
+      </div>
+
+      <div id="learned" class="learned" hidden>
+        <h3>What Handspan learned about how you play</h3>
+        <div class="learned-grid">
+          <div><h4>Presses per minute</h4><ul id="bars" class="bars"></ul></div>
+          <div><h4>Held together most</h4><ol id="chords" class="chords"></ol></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="step" id="step2" aria-disabled="true">
+      <h2><span class="num">2</span> Fit it to your hand</h2>
+      <div class="opts">
+        <fieldset>
+          <legend>Hand</legend>
+          <label><input type="radio" name="side" value="left" checked /> Left hand</label>
+          <label><input type="radio" name="side" value="right" /> Right hand</label>
+        </fieldset>
+        <fieldset>
+          <legend>Reach</legend>
+          <label>Short <input id="reach" type="range" min="1.2" max="3.2" step="0.2" value="2.6" /> Long</label>
+        </fieldset>
+        <fieldset>
+          <legend>Comfort</legend>
+          <label><input id="noPinky" type="checkbox" /> Don't use my pinky</label>
+        </fieldset>
+        <fieldset>
+          <legend>Your fingers</legend>
+          <button class="btn small-btn" id="tapBtn" type="button">Measure (30 s)</button>
+          <span id="tapStatus" class="small muted">Typical weights</span>
+        </fieldset>
+        <button class="btn primary" id="fitBtn" disabled>Build my layout</button>
+      </div>
+      <div id="tapPanel" class="tap" hidden>
+        <div class="tap-main">
+          <div class="tap-key" id="tapKey">F</div>
+          <div>
+            <div class="tap-title" id="tapTitle">Index finger</div>
+            <div class="tap-sub" id="tapSub">Tap this key as fast as feels comfortable.</div>
+            <div class="tap-meter"><span id="tapBar"></span></div>
+            <div class="small muted" id="tapCount">0 taps</div>
+          </div>
+        </div>
+        <ol class="tap-steps" id="tapSteps"></ol>
+        <button class="btn" id="tapCancel" type="button">Cancel</button>
+      </div>
+      <ul id="tapResult" class="why tap-result" hidden></ul>
+      <p id="fitErr" class="err small"></p>
+
+      <div id="result" hidden>
+        <div class="metrics" id="metrics"></div>
+        <div class="kbwrap"><div id="keyboard" class="keyboard" aria-label="Keyboard with the new layout"></div></div>
+        <div class="legend" id="legend"></div>
+        <div class="two">
+          <div>
+            <h3>New layout</h3>
+            <table class="map">
+              <thead><tr><th>Action</th><th>Game key</th><th>Press</th><th>Finger</th><th>Lock</th></tr></thead>
+              <tbody id="mapBody"></tbody>
+            </table>
+            <p class="small muted">Lock an action to keep its key when you build again.</p>
+          </div>
+          <div>
+            <h3>Why</h3>
+            <ul id="why" class="why"></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="step" id="step3" aria-disabled="true">
+      <h2><span class="num">3</span> Try it and take it with you</h2>
+      <div class="two">
+        <div>
+          <p id="tryText">Play Lantern Run again with the new one-handed keys and compare.</p>
+          <button class="btn" id="tryBtn" disabled>Play with the new layout</button>
+          <table class="runs" id="runs" hidden>
+            <thead><tr><th>Round</th><th>Keys</th><th>Score</th><th>Hits taken</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div>
+          <p>Use the layout in any Windows PC game with <a href="https://www.autohotkey.com/" target="_blank" rel="noopener">AutoHotkey v2</a>, or set the keys in the game's own menu with the cheat sheet.</p>
+          <div class="downloads">
+            <button class="btn" id="dlAhk" disabled>AutoHotkey script</button>
+            <button class="btn" id="dlJson" disabled>Layout JSON</button>
+            <button class="btn" id="copySheet" disabled>Copy cheat sheet</button>
+          </div>
+          <p class="small muted">Some online games with anti-cheat don't allow remapping tools. Check the game's rules first.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="note">
+      <p>Handspan runs entirely in your browser. Recordings never leave this page. It suggests a starting layout; your own comfort comes first, so change anything that doesn't feel right. If you have pain or a recent injury, ask an occupational therapist about your setup.</p>
+    </section>
+  </main>
+
+  <footer class="foot">Built for SLAY HACKS 2026 · MIT license</footer>
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>

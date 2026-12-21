@@ -1,0 +1,11 @@
+{
+  "name": "handspan",
+  "version": "1.0.0",
+  "description": "Turn any keyboard game into a one-handed game, with a layout fitted to how you actually play.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "start": "npx --yes serve ."
+  },
+  "license": "MIT"
+}
