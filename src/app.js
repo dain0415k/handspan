@@ -429,6 +429,7 @@ function startTapTest() {
   let phaseEnd = 0;
   const panel = $('tapPanel');
   panel.hidden = false;
+  panel.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
   $('tapResult').hidden = true;
   $('tapSteps').innerHTML = order.map((f) => `<li data-f="${f}">${FINGER_LABEL[f]}</li>`).join('');
   const keyEl = $('tapKey');
@@ -498,7 +499,8 @@ function esc(s) {
 function shortName(n) {
   let s = String(n).replace(/\s*\(.*?\)/g, '').replace(/^Move /i, '').trim();
   if (s.length > 8) s = s.split(/\s+/).pop();
-  return s.length > 8 ? s.slice(0, 7) + '.' : s;
+  s = s.length > 8 ? s.slice(0, 7) + '.' : s;
+  return s.charAt(0).toUpperCase() + s.slice(1);
 }
 function cap(s) {
   return s.charAt(0).toUpperCase() + s.slice(1);
