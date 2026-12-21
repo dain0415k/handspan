@@ -61,7 +61,7 @@ textarea { width: 100%; background: #0f1117; color: var(--text); border: 1px sol
 .learned { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 14px; }
 .learned-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
 .bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 13px; }
-.bars li { display: grid; grid-template-columns: 120px 1fr 44px; gap: 8px; align-items: center; }
+.bars li { display: grid; grid-template-columns: 170px 1fr 44px; gap: 8px; align-items: center; }
 .bars .bar { height: 10px; border-radius: 5px; background: var(--accent); }
 .bars .n { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
 .chords { margin: 0; padding-left: 20px; font-size: 14px; }
@@ -77,12 +77,13 @@ legend { color: var(--muted); font-size: 12px; padding: 0 4px; }
 .metric .lbl { font-size: 13px; color: var(--muted); }
 
 .kbwrap { overflow-x: auto; }
-.keyboard { position: relative; margin: 6px 0; }
+.keyboard { position: relative; margin: 10px auto; }
 .key { position: absolute; border: 1px solid var(--line); border-radius: 7px; background: #161922; color: var(--muted); font-size: 11px; padding: 3px 5px; overflow: hidden; }
 .key.zone { background: #1d212c; }
 .key.used { color: #0e1424; font-weight: 600; border-color: transparent; }
 .key .cap { display: block; font-size: 11px; opacity: 0.8; }
-.key .act { display: block; font-size: 11px; line-height: 1.15; margin-top: 2px; }
+.key.used .cap { opacity: 0.7; }
+.key .act { display: block; font-size: 12px; font-weight: 700; line-height: 1.15; margin-top: 3px; white-space: nowrap; }
 .key .home { position: absolute; bottom: 3px; left: 50%; width: 8px; height: 2px; margin-left: -4px; background: currentColor; opacity: 0.6; }
 .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
 .legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; background: var(--c); vertical-align: -1px; }

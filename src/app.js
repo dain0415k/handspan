@@ -10,7 +10,7 @@ import { TAP_KEYS, TAP_ORDER, TAP_SECONDS, fitStrength, describe } from './calib
 const $ = (id) => document.getElementById(id);
 const FINGER_COLOR = { pinky: '#b48cf2', ring: '#f2a65a', middle: '#5fc7d3', index: '#7ed36b', thumb: '#f27fb2' };
 const DRAW_WIDTH = { ...KEY_WIDTH, Enter: 1.5, ShiftRight: 2 };
-const UNIT = 46;
+const UNIT = 52;
 const SEED = 11;
 const MIN_PRESSES = 25;
 
@@ -308,7 +308,7 @@ function drawKeyboard() {
         title += ` · ${state.names[a]}${reach ? ` · ${fingerName(reach.best.finger)}` : ' · out of reach'}`;
       }
       el.title = title;
-      el.innerHTML = `<span class="cap">${esc(keyLabel(code))}</span>${a ? `<span class="act">${esc(state.names[a])}</span>` : ''}`;
+      el.innerHTML = `<span class="cap">${esc(keyLabel(code))}</span>${a ? `<span class="act">${esc(shortName(state.names[a]))}</span>` : ''}`;
       const homeKey = Object.entries(hand.home).find(([f, h]) => f !== 'thumb' && Math.abs(h.x - k.x) < 0.3 && h.y === k.y);
       if (homeKey) el.insertAdjacentHTML('beforeend', '<span class="home"></span>');
       kb.appendChild(el);
@@ -448,6 +448,11 @@ function startTapTest() {
 
 function esc(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function shortName(n) {
+  let s = String(n).replace(/\s*\(.*?\)/g, '').replace(/^Move /i, '').trim();
+  if (s.length > 8) s = s.split(/\s+/).pop();
+  return s.length > 8 ? s.slice(0, 7) + '.' : s;
 }
 function cap(s) {
   return s.charAt(0).toUpperCase() + s.slice(1);
