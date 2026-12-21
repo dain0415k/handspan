@@ -91,11 +91,11 @@ function useProfile(profile, defaults, names, source, title) {
   state.result = null;
   $('result').hidden = true;
   renderLearned();
-  $('step2').setAttribute('aria-disabled', 'false');
+  $('step2').classList.remove('off');
   $('fitBtn').disabled = false;
   $('fitErr').textContent = '';
   for (const id of ['dlAhk', 'dlJson', 'copySheet', 'tryBtn']) $(id).disabled = true;
-  $('step3').setAttribute('aria-disabled', 'true');
+  $('step3').classList.add('off');
   $('tryText').textContent = source === 'description'
     ? `Your layout is for ${title}. The test game uses its own actions, so try the layout in ${title} itself.`
     : 'Play Lantern Run again with the new one-handed keys and compare.';
@@ -194,7 +194,7 @@ export function fit() {
   state.baseline = base ? { layout: base, hand: hand0, cost: layoutCost(state.profile, hand0, base) } : null;
   state.view = 'new';
   renderResult();
-  $('step3').setAttribute('aria-disabled', 'false');
+  $('step3').classList.remove('off');
   for (const id of ['dlAhk', 'dlJson', 'copySheet']) $(id).disabled = false;
   $('tryBtn').disabled = !canTry();
   return res;
