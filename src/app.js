@@ -36,6 +36,7 @@ export const state = {
   view: 'new',
   runs: [],
   playing: null,
+  logs: [], // every usable recorded round of Lantern Run, so the profile keeps learning
   strength: null, // learned finger weights from the hand check
   tapSide: null,
   tapReport: null,
@@ -101,16 +102,53 @@ function useProfile(profile, defaults, names, source, title) {
     : 'Play Lantern Run again with the new one-handed keys and compare.';
 }
 
-export function useRecording(log, source = 'game') {
+// Join recorded rounds into one timeline, with a gap between them, so the profile
+// learns from every round you play, not just the first.
+export function joinLogs(logs) {
+  const out = [];
+  let offset = 0;
+  for (const log of logs) {
+    if (!log.length) continue;
+    const t0 = log[0].t;
+    for (const e of log) out.push({ ...e, t: e.t - t0 + offset });
+    offset = out[out.length - 1].t + 1000;
+  }
+  return out;
+}
+
+export function useRecording(log, source = 'game', { keep = false } = {}) {
   const presses = log.filter((e) => e.type === 'down').length;
   if (presses < MIN_PRESSES) {
     $('fitErr').textContent = '';
-    showLearnedError(`Only ${presses} key ${presses === 1 ? 'press was' : 'presses were'} recorded. Play a little longer so Handspan can see how you play.`);
+    if (!keep) showLearnedError(`Only ${presses} key ${presses === 1 ? 'press was' : 'presses were'} recorded. Play a little longer so Handspan can see how you play.`);
     return false;
   }
-  const profile = buildProfile(log, Object.keys(DEFAULT_LAYOUT));
+  if (source === 'sample' || state.source === 'description' || state.source === 'sample') state.logs = [];
+  state.logs.push(log);
+  const profile = buildProfile(joinLogs(state.logs), Object.keys(DEFAULT_LAYOUT));
+  if (keep && state.profile && state.source !== 'description') {
+    // a later round: update what was learned but keep the layout and locks on screen
+    state.profile = profile;
+    renderLearned();
+    return true;
+  }
   useProfile(profile, { ...DEFAULT_LAYOUT }, { ...ACTION_NAME }, source, 'Lantern Run');
   return true;
+}
+
+// A first guess for players who can't use the game's two-handed keys at all. It is built
+// from a generic guess of how an action game is played, then each recorded round replaces
+// the guess with how this person actually plays.
+const STARTER_GUESS = `Move = WASD
+dash = Space, often, with Move
+attack = J, constant, mash, with Move
+shield = K, often, hold, with Move, attack
+potion = L, rare
+bomb = U, sometimes, with Move`;
+const starterCache = {};
+export function starterLayout(side) {
+  if (!starterCache[side]) starterCache[side] = optimize(parseDescription(STARTER_GUESS).profile, { side, iters: 1500 }).layout;
+  return starterCache[side];
 }
 
 export function useDescription(text, title) {
@@ -141,6 +179,8 @@ function showLearnedError(msg) {
 function renderLearned() {
   const { profile, names } = state;
   $('learned').hidden = false;
+  const n = state.source === 'game' ? state.logs.length : 0;
+  $('learnedTitle').textContent = n > 1 ? `What Handspan learned from your ${n} rounds` : 'What Handspan learned about how you play';
   const rows = Object.entries(profile.actions).sort((a, b) => b[1].presses - a[1].presses);
   const max = Math.max(...rows.map(([, s]) => s.presses), 1);
   $('bars').innerHTML = rows
@@ -444,6 +484,12 @@ function startTapTest() {
   next();
 }
 
+function roundLayout() {
+  const v = $('roundKeys').value;
+  if (v === 'left' || v === 'right') return { layout: starterLayout(v), label: `One-hand starter (${v})` };
+  return { layout: DEFAULT_LAYOUT, label: 'Two hands (game keys)' };
+}
+
 // ---------- helpers and wiring ----------
 
 function esc(s) {
@@ -466,11 +512,13 @@ export function init() {
   const ctx = canvas.getContext('2d');
   if (ctx) render(newGame(SEED), ctx);
   for (const t of document.querySelectorAll('.tab[data-tab]')) t.addEventListener('click', () => setTab(t.dataset.tab));
-  $('playBtn').addEventListener('click', () =>
-    startRound(DEFAULT_LAYOUT, 'Two hands (game keys)', (log) => {
+  $('roundKeys').addEventListener('change', () => renderControls(roundLayout().layout));
+  $('playBtn').addEventListener('click', () => {
+    const { layout, label } = roundLayout();
+    startRound(layout, label, (log) => {
       if (useRecording(log, 'game')) $('step2').scrollIntoView?.({ behavior: 'smooth' });
-    }),
-  );
+    });
+  });
   $('useDesc').addEventListener('click', () => useDescription($('desc').value, $('gameName').value.trim()));
   $('useSample').addEventListener('click', async () => {
     const res = await fetch('samples/sample-recording.json');
@@ -482,7 +530,11 @@ export function init() {
   $('tapCancel').addEventListener('click', () => state.tapping && state.tapping.cancel());
   $('tryBtn').addEventListener('click', () => {
     if (!canTry()) return;
-    startRound(state.result.layout, `One hand (${state.result.hand.side})`, () => {});
+    startRound(state.result.layout, `One hand (${state.result.hand.side})`, (log) => {
+      if (state.source === 'game' && useRecording(log, 'game', { keep: true })) {
+        $('tryNote').textContent = `Handspan also learned from this round (${state.logs.length} rounds so far). Build again to use it.`;
+      }
+    });
   });
   $('dlAhk').addEventListener('click', () => download(`handspan-${slug(state.gameTitle)}.ahk`, exports().ahk, 'text/plain'));
   $('dlJson').addEventListener('click', () => download(`handspan-${slug(state.gameTitle)}.json`, exports().json, 'application/json'));

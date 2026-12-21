@@ -28,10 +28,17 @@
       </div>
 
       <div class="pane" data-pane="play">
-        <p>Play one round of <b>Lantern Run</b> with its normal two-handed keys. Handspan records only which actions you press and when, to learn which ones you hold together and which you hit fast.</p>
+        <p>Play one round of <b>Lantern Run</b>. Handspan records only which actions you press and when, to learn which ones you hold together and which you hit fast. If two hands aren't an option, start with a one-hand starter layout: every round you play teaches Handspan more.</p>
         <div class="gamebox">
           <canvas id="game" width="640" height="400" aria-label="Lantern Run game"></canvas>
           <div class="side">
+            <label class="small">Keys for this round
+              <select id="roundKeys">
+                <option value="game">The game's own keys (two hands)</option>
+                <option value="left">One-hand starter, left hand</option>
+                <option value="right">One-hand starter, right hand</option>
+              </select>
+            </label>
             <h3>Controls</h3>
             <ul id="controls" class="controls"></ul>
             <button class="btn primary" id="playBtn">Start round (60 s)</button>
@@ -61,7 +68,7 @@
       </div>
 
       <div id="learned" class="learned" hidden>
-        <h3>What Handspan learned about how you play</h3>
+        <h3 id="learnedTitle">What Handspan learned about how you play</h3>
         <div class="learned-grid">
           <div><h4>Presses per minute</h4><ul id="bars" class="bars"></ul></div>
           <div><h4>Held together most</h4><ol id="chords" class="chords"></ol></div>
@@ -135,6 +142,7 @@
         <div>
           <p id="tryText">Play Lantern Run again with the new one-handed keys and compare.</p>
           <button class="btn" id="tryBtn" disabled>Play with the new layout</button>
+          <p id="tryNote" class="small muted"></p>
           <table class="runs" id="runs" hidden>
             <thead><tr><th>Round</th><th>Keys</th><th>Score</th><th>Hits taken</th></tr></thead>
             <tbody></tbody>
