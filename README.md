@@ -16,7 +16,8 @@ Handspan treats the layout as an optimization problem over *how you actually pla
 2. **Build a play profile.** For each action: presses per minute, seconds held, fast repeats. For each pair of actions: how often they are held at the same time (chords) and pressed within 220 ms of each other (rolls).
 3. **Model the hand, and learn it.** Keys are placed in key-width units. Each finger has a resting key and an effort weight (pinky 1.7, ring 1.3, others 1.0). Effort grows with the distance from the resting key. An optional 30-second **hand check** has you tap each finger's key for 5 seconds; Handspan measures each finger's tapping speed and steadiness, compares it with how fast that finger usually is relative to the index finger, and learns personal weights (shrunk toward the defaults when there are few taps). A finger that can't keep a rhythm gets almost nothing to do. Settings: left or right hand, how far the hand can stretch, and an option to leave the pinky out.
 4. **Search.** For each resting position (normal and one key over, the way many players rest on ESDF) and each WASD-shaped movement cluster that fits, simulated annealing places the remaining actions. The cost adds press, hold and mash effort, a large penalty when two keys held together land on one finger, a smaller one for linked fingers (ring with middle or little), and a penalty for fast same-finger rolls. Locked keys stay where you put them.
-5. **Explain and export.** The page shows the layout on a keyboard colored by finger, the numbers against a nearest-free-key remap, short reasons for the biggest changes, and downloads: an AutoHotkey v2 script (with F12 to switch it off), a JSON file and a cheat sheet. Then you can play the same round again with the new keys and compare.
+5. **Check it on your own play.** The replay check plays your recorded rounds back through a one-hand model: each finger holds one key at a time, a press whose fingers are all busy waits, reaching a far key takes longer, and moving the same finger to a different key right after using it costs extra time. It reports how late your presses would land on each layout, using your own timing rather than luck in the game.
+6. **Explain and export.** The page shows the layout on a keyboard colored by finger, the numbers against a nearest-free-key remap, short reasons for the biggest changes, and downloads: an AutoHotkey v2 script (with F12 to switch it off), a JSON file and a cheat sheet. Then you can play the same round again with the new keys and compare.
 
 ## Results on the sample recording
 
@@ -31,6 +32,19 @@ The sample is a scripted bot round of Lantern Run (about 30 seconds), included s
 
 With the game's own keys, 4 of the 9 actions are out of reach for either hand.
 
+**Replay check, on play the optimizer did not see.** The layout was fitted to the first half of the recording, and the second half was replayed through the one-hand model:
+
+| Hand | Layout | Presses more than 100 ms late | Average delay |
+|---|---|---|---|
+| Left | Nearest free key | 22% | 67 ms |
+| Left | **Handspan** | **6%** | **28 ms** |
+| Right | Nearest free key | 52% | 147 ms |
+| Right | **Handspan** | **6%** | **27 ms** |
+
+The replay check is a model too, not a user study: it shows where a layout makes fingers collide, but real players will differ.
+
+**Search quality and speed.** On the sample, the default search (about 0.15 s in Node) finds the same cost as the best of 12 runs that are 16 times longer, for the left hand, the right hand, and the no-pinky setting. The search compiles the profile into lookups once per hand, which made it about 4 times faster with identical results.
+
 ![Before and after, left hand](media/before-after-left.png)
 
 ## Run it
@@ -39,7 +53,7 @@ No build step and no dependencies.
 
 ```bash
 npx serve .        # or any static server, then open the printed address
-npm test           # 15 tests with Node's built-in test runner (Node 18+)
+npm test           # 19 tests with Node's built-in test runner (Node 18+)
 ```
 
 ## Using the AutoHotkey script
@@ -61,6 +75,7 @@ src/keyboard.js           key positions and the hand model
 src/calibrate.js          hand check: learns finger weights from a tapping test
 src/profile.js            play profile from a recording or a description
 src/optimizer.js          cost function, annealing search, nearest-free baseline, explanations
+src/simulate.js           replay check: plays a recording back through a one-hand model
 src/game.js               Lantern Run (simulation separate from drawing, so it runs in tests)
 src/export.js             AutoHotkey v2, JSON and cheat sheet
 src/app.js                page controller

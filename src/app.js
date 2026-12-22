@@ -6,6 +6,7 @@ import { optimize, layoutCost, nearestFree, explain, fingerName } from './optimi
 import { ACTIONS, DEFAULT_LAYOUT, ACTION_NAME, newGame, render, play } from './game.js';
 import { toAutoHotkey, toJson, cheatSheet } from './export.js';
 import { TAP_KEYS, TAP_ORDER, TAP_SECONDS, fitStrength, describe } from './calibrate.js';
+import { replay, LATE_MS } from './simulate.js';
 
 const $ = (id) => document.getElementById(id);
 const FINGER_COLOR = { pinky: '#b48cf2', ring: '#f2a65a', middle: '#5fc7d3', index: '#7ed36b', thumb: '#f27fb2' };
@@ -256,6 +257,7 @@ function renderResult() {
     metric(`${unreachable} of ${n}`, `actions out of reach with ${esc(state.gameTitle)}'s own keys`),
     pct !== null ? metric(`${pct > 0 ? '−' : '+'}${Math.abs(pct)}%`, 'finger effort compared with moving each key to the nearest free key', pct > 0) : '',
     sfBefore !== null ? metric(`${Math.round(sfBefore)} → ${Math.round(sfAfter)}`, 'times a minute one finger has to hold two keys at once', sfAfter < sfBefore) : '',
+    replayMetric(),
   ].join('');
   renderViewSwitch();
   drawKeyboard();
@@ -275,9 +277,26 @@ function renderResult() {
   const why = baseline ? explain(profile, baseline.hand, baseline.layout, result.hand, result.layout, label) : [];
   if (result.hand.shift) why.push(`Your hand rests one key ${result.hand.side === 'left' ? 'to the right' : 'to the left'} of the usual typing position, which puts more keys in easy reach.`);
   if (result.hand.strength && state.tapReport && state.tapSide === result.hand.side) why.push(...describe(state.tapReport).slice(0, 2));
+  const rc = replayCheck();
+  if (rc && rc.before.avgDelayMs > rc.after.avgDelayMs + 5) why.push(`Replaying your recorded play with one hand, presses would land about ${Math.round(rc.after.avgDelayMs)} ms after you meant them, compared with ${Math.round(rc.before.avgDelayMs)} ms with the nearest-free-key remap.`);
   if (!why.length) why.push('Each action went to the easiest key that does not clash with the keys you press with it.');
   $('why').innerHTML = why.map((s) => `<li>${esc(s)}</li>`).join('');
   $('legend').innerHTML = Object.entries(FINGER_COLOR).map(([f, c]) => `<span style="--c:${c}">${cap(f)}</span>`).join('') + '<span style="--c:#1d212c">In reach, unused</span><span style="--c:#f07a6a">Out of reach</span>';
+}
+
+// Replay the recorded rounds through a one-hand model: how many presses would land late?
+export function replayCheck() {
+  const { result, baseline } = state;
+  if (!result || !baseline || state.source === 'description' || !state.logs.length) return null;
+  const log = joinLogs(state.logs);
+  return { before: replay(log, baseline.layout, baseline.hand), after: replay(log, result.layout, result.hand) };
+}
+
+function replayMetric() {
+  const r = replayCheck();
+  if (!r) return '';
+  const pc = (x) => `${Math.round(x.lateShare * 100)}%`;
+  return metric(`${pc(r.before)} → ${pc(r.after)}`, `of your recorded presses would land more than ${LATE_MS} ms late with one hand (replay check)`, r.after.lateShare < r.before.lateShare);
 }
 
 function metric(big, lbl, good) {

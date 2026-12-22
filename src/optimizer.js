@@ -83,6 +83,43 @@ function importance(profile, a) {
   return s.presses + s.holdSec * 0.5 + s.mash + t;
 }
 
+// The same total as layoutCost, but with the profile's pairs and the hand's key efforts
+// looked up once, so the search can try many more layouts in the same time.
+export function costFunction(profile, hand) {
+  const acts = Object.entries(profile.actions).map(([a, s]) => ({ a, w: W.press * s.presses + W.hold * s.holdSec + W.mash * s.mash }));
+  const together = pairsOf(profile.together);
+  const quick = pairsOf(profile.quick);
+  const keys = hand.keys;
+  const alt = {}; // code -> extra effort on the second-best finger, by first finger
+  for (const [code, k] of Object.entries(keys)) {
+    const o = k.options.find((op) => op.finger !== k.best.finger);
+    alt[code] = o ? o.effort - k.best.effort : 3;
+  }
+  return function cost(layout) {
+    let total = 0;
+    for (const { a, w } of acts) {
+      const k = keys[layout[a]];
+      if (!k) return Infinity;
+      total += w * k.best.effort;
+    }
+    for (const { a, b, n } of together) {
+      const ka = keys[layout[a]];
+      const kb = keys[layout[b]];
+      if (!ka || !kb) continue;
+      const fa = ka.best.finger;
+      const fb = kb.best.finger;
+      if (fa === fb) total += n * (W.chord + Math.min(alt[layout[a]], alt[layout[b]]));
+      else if (ADJ.has(fa < fb ? `${fa}|${fb}` : `${fb}|${fa}`)) total += n * W.chordStrain;
+    }
+    for (const { a, b, n } of quick) {
+      const ka = keys[layout[a]];
+      const kb = keys[layout[b]];
+      if (ka && kb && ka.best.finger === kb.best.finger && layout[a] !== layout[b]) total += W.roll * n;
+    }
+    return total;
+  };
+}
+
 // Simulated annealing over the non-movement actions, with movement fixed to `cluster`.
 function anneal(profile, hand, fixed, free, keysAvail, rng, iters) {
   // greedy start: most important action gets the easiest key
@@ -96,7 +133,8 @@ function anneal(profile, hand, fixed, free, keysAvail, rng, iters) {
     layout[a] = keysByEase[ki];
     used.add(keysByEase[ki]);
   }
-  let cost = layoutCost(profile, hand, layout).total;
+  const costOf = costFunction(profile, hand);
+  let cost = costOf(layout);
   let best = { ...layout };
   let bestCost = cost;
   const pool = keysAvail;
@@ -110,7 +148,7 @@ function anneal(profile, hand, fixed, free, keysAvail, rng, iters) {
     const prevA = layout[a];
     layout[a] = target;
     if (other) layout[other] = prevA;
-    const c = layoutCost(profile, hand, layout).total;
+    const c = costOf(layout);
     if (c <= cost || rng() < Math.exp((cost - c) / T)) {
       cost = c;
       if (c < bestCost) {
