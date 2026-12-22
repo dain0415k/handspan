@@ -41,6 +41,8 @@ With the game's own keys, 4 of the 9 actions are out of reach for either hand.
 | Right | Nearest free key | 52% | 147 ms |
 | Right | **Handspan** | **6%** | **27 ms** |
 
+![Replay check, left hand](media/replay-check.png)
+
 The replay check is a model too, not a user study: it shows where a layout makes fingers collide, but real players will differ.
 
 **Search quality and speed.** On the sample, the default search (about 0.15 s in Node) finds the same cost as the best of 12 runs that are 16 times longer, for the left hand, the right hand, and the no-pinky setting. The search compiles the profile into lookups once per hand, which made it about 4 times faster with identical results.
