@@ -7,6 +7,7 @@ import { ACTIONS, DEFAULT_LAYOUT, ACTION_NAME, newGame, render, play } from './g
 import { toAutoHotkey, toJson, cheatSheet } from './export.js';
 import { TAP_KEYS, TAP_ORDER, TAP_SECONDS, fitStrength, describe } from './calibrate.js';
 import { replay, LATE_MS } from './simulate.js';
+import { PRESETS } from './presets.js';
 
 const $ = (id) => document.getElementById(id);
 const FINGER_COLOR = { pinky: '#b48cf2', ring: '#f2a65a', middle: '#5fc7d3', index: '#7ed36b', thumb: '#f27fb2' };
@@ -541,6 +542,12 @@ export function init() {
     });
   });
   $('useDesc').addEventListener('click', () => useDescription($('desc').value, $('gameName').value.trim()));
+  $('preset').addEventListener('change', (e) => {
+    const p = PRESETS[e.target.value];
+    $('desc').value = p ? p.text : EXAMPLE;
+    $('gameName').value = p ? p.title : '';
+    $('descErr').textContent = '';
+  });
   $('useSample').addEventListener('click', async () => {
     const res = await fetch('samples/sample-recording.json');
     const data = await res.json();
