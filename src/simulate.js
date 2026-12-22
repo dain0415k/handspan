@@ -46,10 +46,11 @@ export function replay(log, layout, hand) {
   let unusable = 0;
   let sum = 0;
   let worst = 0;
+  const events = [];
   for (const p of presses(log)) {
     const code = layout[p.action];
     const k = hand.keys[code];
-    if (!k) { unusable++; continue; }
+    if (!k) { unusable++; events.push({ action: p.action, down: p.down, up: p.up, finger: null, land: null, delay: null }); continue; }
     let best = null;
     for (const o of k.options) {
       const lu = last[o.finger];
@@ -66,6 +67,7 @@ export function replay(log, layout, hand) {
     worst = Math.max(worst, delay);
     if (delay > LATE_MS) late++;
     if (best.waited) waited++;
+    events.push({ action: p.action, down: p.down, up: p.up, finger: best.finger, land: best.land, delay, waited: best.waited });
   }
-  return { presses: n, avgDelayMs: n ? sum / n : 0, lateShare: n ? late / n : 0, late, waited, unusable, worstMs: worst };
+  return { presses: n, avgDelayMs: n ? sum / n : 0, lateShare: n ? late / n : 0, late, waited, unusable, worstMs: worst, events };
 }
