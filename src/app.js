@@ -518,7 +518,12 @@ function esc(s) {
 }
 function shortName(n) {
   let s = String(n).replace(/\s*\(.*?\)/g, '').replace(/^Move /i, '').trim();
-  if (s.length > 8) s = s.split(/\s+/).pop();
+  if (s.length > 8) {
+    const words = s.split(/\s+/);
+    const last = words.pop();
+    // "Ability 3" -> "Abil 3", so numbered actions stay apart; otherwise keep the last word
+    s = /^\d+$/.test(last) && words.length ? `${words[0].slice(0, 4)} ${last}` : last;
+  }
   s = s.length > 8 ? s.slice(0, 7) + '.' : s;
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
